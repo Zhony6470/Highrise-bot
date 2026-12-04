@@ -3,7 +3,7 @@ import random
 PROMPTS = [
     "¿Quién es más probable que se pierda incluso usando un mapa?",
     "¿Quién es más probable que se ría en el momento menos oportuno?",
-    "¿Quién es más probable que sobreviva a una invasión de fantasmas?",
+    "¿Quién es más probable que sobreviva a una invasión de duendes?",
     "¿Quién es más probable que se quede dormido en una fiesta?",
     "¿Quién es más probable que se convierta en famoso por accidente?",
     "¿Quién es más probable que hable con una mascota como si entendiera todo?",
