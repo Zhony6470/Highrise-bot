@@ -1,57 +1,50 @@
-# Ghost Wave Bot
+# GlobinSlayer
 
-Bot independiente para administrar oleadas de fantasmas mediante el buzón de Highrise.
+Bot de Highrise para el evento invernal: los participantes entran a las salas para construir un muñeco de nieve y defenderlo de los duendes.
 
-## Diseño
+## Configuración del evento
 
-Cada sala tiene su propio horario e intervalo. Esto permite que dos salas estén separadas por solo 1 o 2 minutos sin que una configuración interfiera con la otra.
+- El intervalo es **global** y se comparte entre todas las salas.
+- El valor inicial es **75 minutos**.
+- El propietario o un administrador puede cambiarlo con `!ghost intervalo <minutos>`.
+- Consultar el intervalo actual: `!ghost intervalo`.
+- El cambio se guarda en el archivo de datos y permanece después de reiniciar el bot.
+- Al cambiarlo, se recalculan los próximos eventos de las salas activas. Las salas que estén esperando confirmar la hora real aplicarán el nuevo intervalo después de la confirmación.
+- Las salas ya no guardan intervalos individuales.
 
-Cada sala guarda:
-- hora prevista de la próxima oleada
-- hora de activación real anterior
-- intervalo en minutos
-- estado activo/detenido
-- estado esperando confirmación
-- enlace y Room ID
-- aviso de 5 minutos
+## Comandos del evento
 
-## Comandos principales
+- `!s <sala>` — Envía a los suscriptores el aviso para entrar a la sala, construir el muñeco de nieve y defenderlo de los duendes; también envía la invitación de Highrise.
+- `!ghost salas` — Muestra las salas configuradas y el intervalo global.
+- `!ghost iniciar <sala> HH:MM` — Inicia el horario de una sala tomando como referencia la última activación real.
+- `!ghost hora <sala> HH:MM` — Registra la hora real del evento cuando el bot la solicita.
+- `!ghost parar <sala>` — Detiene el horario de una sala.
+- `!ghost reanudar` — Detiene todos los horarios para que puedan configurarse nuevamente.
+- `!ghost intervalo` — Consulta el intervalo global actual.
+- `!ghost intervalo 45` — Ejemplo: cambia el intervalo global a 45 minutos para todas las salas.
 
-- `!ghost salas` — muestra todas las salas, estado, próxima hora, aviso e intervalo.
-- `!ghost iniciar <sala> HH:MM [min]` — inicia una sala.
-- `!ghost hora <sala> HH:MM` — registra la hora real de activación.
-- `!ghost intervalo <sala> 75` — cambia el intervalo de una sala.
-- `!ghost parar <sala>` — detiene solo esa sala.
-- `!ghost reanudar` — detiene todos los horarios y obliga a configurarlos nuevamente.
-- `!ghost sala agregar <nombre> <link>` — agrega una sala.
-- `!ghost sala editar <nombre> <link>` — actualiza el enlace sin perder su horario.
-- `!ghost sala borrar <nombre>` — elimina una sala; si está activa, primero hay que detenerla.
-- `!ghost sala principal <nombre>` — marca una sala principal informativa.
+## Administración de salas
 
-## Accesos
+- `!ghost sala agregar <nombre> <link>` — Agrega una sala.
+- `!ghost sala editar <nombre> <link>` — Actualiza el enlace sin perder su horario.
+- `!ghost sala borrar <nombre>` — Elimina una sala; si está activa, primero hay que detenerla.
+- `!ghost sala principal <nombre>` — Marca una sala principal informativa.
 
-- `!ghost permisos` — muestra propietario, administradores y personas que reciben avisos.
-- `!ghost usuarios` — alias de permisos.
-- `!ghost admin @usuario` — da permiso de configuración.
-- `!ghost radmin @usuario` — quita permiso de configuración.
-- `!ghost suscribir @usuario` — autoriza avisos por buzón.
-- `!ghost quitar-suscripcion @usuario` — quita avisos.
+## Accesos y mensajes
 
-Solo el propietario administra los permisos.
+- `!ghost permisos` — Muestra propietario, administradores y suscriptores.
+- `!ghost usuarios` — Alias de permisos.
+- `!ghost admin @usuario` — Da permiso de configuración.
+- `!ghost radmin @usuario` — Quita permiso de configuración.
+- `!ghost suscribir @usuario` — Autoriza avisos por buzón.
+- `!ghost quitar-suscripcion @usuario` — Quita avisos.
+- `!m <mensaje>` y `!mp <mensaje>` — Envían mensajes a los suscriptores.
+- `!ghost ayuda` — Muestra la ayuda del bot.
 
-## Salas con poca diferencia de tiempo
+Solo el propietario administra los permisos. Los administradores pueden gestionar salas, horarios e invitaciones.
 
-No se usa un único contador global. Cada sala tiene un contador independiente.
+## Compatibilidad de datos
 
-Ejemplo:
-- Sala A: oleada 19:50
-- Sala B: oleada 19:52
-- Sala C: oleada 19:53
+La actualización conserva las salas, enlaces, horarios, estados, propietario, administradores, suscriptores, conversaciones y nombres guardados. Los antiguos intervalos por sala se migran a la nueva configuración global y dejan de utilizarse como ajustes independientes.
 
-El bot manda cada aviso por separado a los suscriptores y, después de cada oleada, pregunta específicamente por la sala correspondiente.
-
-Si solo hay una sala esperando confirmación, el administrador puede responder únicamente `19:52`. Si hay dos o más salas esperando al mismo tiempo, el bot exige indicar la sala:
-
-`!ghost hora SalaA 19:52`
-
-Esto evita que una hora se aplique accidentalmente a la sala equivocada.
+> El nombre visible del perfil del bot en Highrise se cambia desde la configuración de la cuenta del bot; el código actualiza los mensajes y textos que muestra, pero no puede renombrar el perfil de Highrise por sí solo.
