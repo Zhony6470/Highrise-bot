@@ -103,7 +103,7 @@ class GlobalIntervalTests(unittest.TestCase):
         }
         bot.store.save = lambda: None
 
-        response = asyncio.run(bot.command("owner", "!ghost intervalo 45"))
+        response = asyncio.run(bot.command("owner", "!globin intervalo 45"))
 
         self.assertEqual(bot.store.d["global_interval"], 45)
         self.assertEqual(bot.store.d["rooms"]["SalaA"]["next"], "2026-12-04T09:45:00+00:00")
@@ -119,7 +119,7 @@ class GlobalIntervalTests(unittest.TestCase):
         bot.owner_id = "owner"
         bot.store.d["global_interval"] = 60
 
-        response = asyncio.run(bot.command("owner", "!ghost intervalo"))
+        response = asyncio.run(bot.command("owner", "!globin intervalo"))
 
         self.assertIn("60 minutos", response)
 
