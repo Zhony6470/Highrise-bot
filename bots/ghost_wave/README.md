@@ -17,6 +17,7 @@ Bot de Highrise para el evento invernal: los participantes entran a las salas pa
 - `!s <sala>` — Envía a los suscriptores el aviso para entrar a la sala, construir el muñeco de nieve y defenderlo de los duendes; también envía la invitación de Highrise. Incluye la advertencia de dar un solo toque al muñeco para hacerlo pequeño.
 - `!sub` — Permite que cualquier usuario se suscriba por sí mismo a los avisos e invitaciones.
 - `!unsub` — Permite que cualquier usuario se desuscriba y deje de recibir avisos e invitaciones.
+- `!globin unsub @usuario` — El propietario puede eliminar la suscripción de otra persona. El comando anterior `!globin quitar-suscripcion @usuario` se mantiene como alias por compatibilidad.
 - `!globin salas` — Muestra las salas configuradas y el intervalo global.
 - `!globin iniciar <sala> HH:MM` — Inicia el horario de una sala tomando como referencia la última activación real.
 - `!globin hora <sala> HH:MM` — Registra la hora real del evento cuando el bot la solicita.
@@ -39,7 +40,6 @@ Bot de Highrise para el evento invernal: los participantes entran a las salas pa
 - `!globin admin @usuario` — Da permiso de configuración.
 - `!globin radmin @usuario` — Quita permiso de configuración.
 - `!globin suscribir @usuario` — El propietario puede agregar manualmente a un suscriptor.
-- `!globin quitar-suscripcion @usuario` — El propietario puede quitar manualmente a un suscriptor.
 - `!m <mensaje>` y `!mp <mensaje>` — Envían mensajes a los suscriptores.
 - `!globin ayuda` — Muestra la ayuda del bot.
 
