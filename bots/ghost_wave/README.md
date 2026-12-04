@@ -48,3 +48,6 @@ Solo el propietario administra los permisos. Los administradores pueden gestiona
 La actualización conserva las salas, enlaces, horarios, estados, propietario, administradores, suscriptores, conversaciones y nombres guardados. Los antiguos intervalos por sala se migran a la nueva configuración global y dejan de utilizarse como ajustes independientes.
 
 > El nombre visible del perfil del bot en Highrise se cambia desde la configuración de la cuenta del bot; el código actualiza los mensajes y textos que muestra, pero no puede renombrar el perfil de Highrise por sí solo.
+## Pruebas
+
+Desde la raíz del repositorio, ejecuta `pytest -q` para correr las pruebas automatizadas.
