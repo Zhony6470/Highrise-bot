@@ -50,6 +50,25 @@ class GlobalIntervalTests(unittest.TestCase):
         self.assertEqual(store.d["names"]["subscriber-id"], "Player")
         self.assertEqual(store.d["rooms"]["SalaA"]["link"], "https://example.com/a")
 
+    def test_room_specific_intervals_do_not_override_global_default(self):
+        self.data_file.write_text(
+            json.dumps(
+                {
+                    "rooms": {
+                        "SalaA": {"interval": 45},
+                        "SalaB": {"interval": 120},
+                    }
+                }
+            ),
+            encoding="utf8",
+        )
+
+        store = ghost_main.Store()
+
+        self.assertEqual(store.d["global_interval"], 75)
+        self.assertNotIn("interval", store.d["rooms"]["SalaA"])
+        self.assertNotIn("interval", store.d["rooms"]["SalaB"])
+
     def test_default_interval_remains_75_minutes(self):
         store = ghost_main.Store()
         self.assertEqual(store.d["global_interval"], 75)
