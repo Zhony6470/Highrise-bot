@@ -72,7 +72,7 @@ class SelfServiceSubscriptionTests(unittest.TestCase):
         bot.owner_id = "owner"
         bot.store.d["subs"] = ["owner", "player-1"]
         bot.store.d["names"]["player-1"] = "PlayerOne"
-        bot.find_user = _async_find_user({"player-1": ("player-1", "PlayerOne")})
+        bot.find_user = _async_find_user({"PlayerOne": ("player-1", "PlayerOne")})
 
         response = asyncio.run(bot.command("owner", "!globin unsub @PlayerOne"))
 
@@ -84,7 +84,7 @@ class SelfServiceSubscriptionTests(unittest.TestCase):
         bot = globin_main.Bot()
         bot.owner_id = "owner"
         bot.store.d["subs"] = ["owner", "player-1"]
-        bot.find_user = _async_find_user({"player-1": ("player-1", "PlayerOne")})
+        bot.find_user = _async_find_user({"PlayerOne": ("player-1", "PlayerOne")})
 
         response = asyncio.run(bot.command("admin", "!globin unsub @PlayerOne"))
 
