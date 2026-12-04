@@ -7,6 +7,13 @@ from unittest.mock import patch
 from bots.ghost_wave import main as globin_main
 
 
+
+def _async_find_user(users):
+    async def find_user(username):
+        return users.get(username.lstrip("@"))
+    return find_user
+
+
 class SelfServiceSubscriptionTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -58,6 +65,32 @@ class SelfServiceSubscriptionTests(unittest.TestCase):
 
         self.assertIn("no estás suscrito", response.lower())
         self.assertNotIn("player-1", bot.store.d["subs"])
+
+
+    def test_owner_can_unsubscribe_another_user_with_globin_unsub(self):
+        bot = globin_main.Bot()
+        bot.owner_id = "owner"
+        bot.store.d["subs"] = ["owner", "player-1"]
+        bot.store.d["names"]["player-1"] = "PlayerOne"
+        bot.find_user = _async_find_user({"player-1": ("player-1", "PlayerOne")})
+
+        response = asyncio.run(bot.command("owner", "!globin unsub @PlayerOne"))
+
+        self.assertIn("ya no recibirá anuncios", response)
+        self.assertNotIn("player-1", bot.store.d["subs"])
+        self.assertIn("owner", bot.store.d["subs"])
+
+    def test_non_owner_cannot_unsubscribe_another_user(self):
+        bot = globin_main.Bot()
+        bot.owner_id = "owner"
+        bot.store.d["subs"] = ["owner", "player-1"]
+        bot.find_user = _async_find_user({"player-1": ("player-1", "PlayerOne")})
+
+        response = asyncio.run(bot.command("admin", "!globin unsub @PlayerOne"))
+
+        self.assertIn("solo el propietario", response.lower())
+        self.assertIn("player-1", bot.store.d["subs"])
+
 
 
 if __name__ == "__main__":
