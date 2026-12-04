@@ -28,9 +28,11 @@ class Store:
             "conversations": {},
             "names": {},
         }
+        loaded_data = {}
         try:
             if DATA.exists():
-                self.d.update(json.loads(DATA.read_text(encoding="utf8")))
+                loaded_data = json.loads(DATA.read_text(encoding="utf8"))
+                self.d.update(loaded_data)
         except Exception as e:
             print("[GLOBINSLAYER] load:", e)
         for key, value in {
@@ -39,8 +41,8 @@ class Store:
             self.d.setdefault(key, value)
 
         # Migra la configuración anterior a un único intervalo global.
-        configured_interval = self.d.get(
-            "global_interval", self.d.get("interval", DEFAULT_INTERVAL)
+        configured_interval = loaded_data.get(
+            "global_interval", loaded_data.get("interval", DEFAULT_INTERVAL)
         )
         try:
             configured_interval = int(configured_interval)
@@ -79,7 +81,7 @@ class Bot(BaseBot):
         self.store = Store()
         self.task = None
         self.scheduler_lock = asyncio.Lock()
-        # Juegos separados del planificador de oleadas; todas sus respuestas son individuales.
+        # Juegos separados del planificador del evento; todas sus respuestas son individuales.
         self.rps_game = RPSGame(self)
         self.reto_game = RetoGame()
         self.adivina_game = AdivinaGame()
@@ -128,7 +130,7 @@ class Bot(BaseBot):
         return max(past_candidates, default=max(candidates, key=lambda candidate: abs((candidate - now).total_seconds())))
 
     def last_wave_clock(self, value):
-        """Interpreta una hora sencilla como la última activación real."""
+        """Interpreta una hora sencilla como la última activación del evento."""
         parsed = self.parse_clock(value)
         if not parsed:
             return None
@@ -292,7 +294,7 @@ class Bot(BaseBot):
             "🎭 !quien — Pregunta divertida individual\n\n"
             "📊 !ghost estado\n"
             "🏠 !ghost salas\n"
-            "▶️ !ghost iniciar <sala> HH:MM [min] (última oleada)\n"
+            "▶️ !ghost iniciar <sala> HH:MM (último evento)\n"
             "🕐 !ghost hora <sala> HH:MM\n"
             "⏸️ !ghost parar <sala>\n"
             "▶️ !ghost reanudar\n"
@@ -355,7 +357,7 @@ class Bot(BaseBot):
                 else:
                     message_text = parts[2].strip()
                 if not self.store.d["conversations"].get(target_id):
-                    return "📩 Esa persona debe escribir primero 'hola' a Ghost Wave para habilitar su conversación privada con GlobinSlayer."
+                    return "📩 Esa persona debe escribir primero 'hola' a GlobinSlayer para habilitar su conversación privada."
                 if anonymous:
                     outgoing = f"📨 MENSAJE ANÓNIMO\n\n{message_text}"
                 else:
@@ -466,7 +468,7 @@ class Bot(BaseBot):
             next_wave = last_wave + timedelta(minutes=interval)
             now = self.now()
             # Si el cálculo quedó en el pasado, avanzar por intervalos hasta
-            # encontrar la próxima oleada que todavía no haya vencido.
+            # encontrar el próximo evento que todavía no haya vencido.
             while next_wave <= now:
                 next_wave += timedelta(minutes=interval)
 
@@ -477,7 +479,7 @@ class Bot(BaseBot):
             self.store.save()
             return (
                 f"🟢 {name} iniciada.\n"
-                f"🕐 Última oleada: {last_wave:%d/%m %I:%M}\n"
+                f"🕐 Último evento: {last_wave:%d/%m %I:%M}\n"
                 f"⏰ Próxima estimada: {next_wave:%I:%M}\n"
                 f"🔔 Aviso: {(next_wave - timedelta(minutes=5)):%I:%M}\n"
                 f"⏱️ Intervalo: {interval} minutos."
@@ -517,7 +519,7 @@ class Bot(BaseBot):
             if not room.get("waiting"):
                 return (
                     f"ℹ️ {name} ya no está esperando confirmación. "
-                    "La hora de esta oleada ya fue registrada."
+                    "La hora de este evento ya fue registrada."
                 )
             actual = self.actual_clock(time_text, name)
             if not actual:
@@ -656,7 +658,7 @@ class Bot(BaseBot):
             when = confirmed_at.strftime("%I:%M") if confirmed_at else "--:--"
             return (
                 f"ℹ️ {room_name} ya fue confirmada por @{name} a las {when}.\n"
-                "La primera confirmación es la que se utiliza para calcular la próxima oleada."
+                "La primera confirmación es la que se utiliza para calcular el próximo evento."
             )
 
         interval = self.global_interval()
@@ -681,9 +683,9 @@ class Bot(BaseBot):
                 f"❄️ Evento confirmado\n"
                 f"🏠 Sala: {room_name}\n"
                 f"👤 @{confirmer_name} ya configuró la hora de activación: {actual:%I:%M}.\n"
-                f"🔮 Próxima oleada: {next_wave:%I:%M}\n"
+                f"⛄ Próximo evento: {next_wave:%I:%M}\n"
                 f"🔔 Aviso: {(next_wave - timedelta(minutes=5)):%I:%M}\n"
-                "ℹ️ No es necesario volver a configurar esta oleada."
+                "ℹ️ No es necesario volver a configurar este evento."
             )
 
         return (
