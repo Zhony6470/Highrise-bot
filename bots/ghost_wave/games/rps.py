@@ -20,17 +20,17 @@ class RPSGame:
         cmd = parts[0].casefold()
         if cmd == "!rps":
             if len(parts) != 2 or not parts[1].startswith("@"):
-                return "🎮 Uso: !rps @usuario. El reto y las jugadas se gestionan por privado con Ghost Wave."
+                return "🎮 Uso: !rps @usuario. El reto y las jugadas se gestionan por privado con GlobinSlayer."
             if user_id in self.user_match:
                 return "⚠️ Ya tienes una partida activa."
             found = await self.bot.find_user(parts[1])
             if not found:
-                return "🔎 No encuentro a ese usuario. Pídele que escriba primero 'hola' a Ghost Wave."
+                return "🔎 No encuentro a ese usuario. Pídele que escriba primero 'hola' a GlobinSlayer."
             target_id, target_name = found
             if target_id == user_id:
                 return "😅 No puedes retarte a ti mismo."
             if not self.bot.store.d["conversations"].get(target_id):
-                return "📩 Ese jugador debe escribir primero 'hola' a Ghost Wave para habilitar su conversación privada."
+                return "📩 Ese jugador debe escribir primero 'hola' a GlobinSlayer para habilitar su conversación privada."
             if target_id in self.user_match:
                 return "⚠️ Ese jugador ya tiene una partida activa."
             username = self.bot.store.d["names"].get(user_id, "Jugador")
@@ -39,13 +39,13 @@ class RPSGame:
             self.matches[match_id] = {"p1": user_id, "p2": target_id, "names": {user_id: username, target_id: target_name}, "state": "pending", "choices": {}, "wins": {user_id: 0, target_id: 0}, "round": 1}
             self.user_match[user_id] = match_id
             self.user_match[target_id] = match_id
-            await self.bot.inbox(target_id, f"⚔️ @{username} te reta a Piedra, Papel o Tijera en Ghost Wave. Para jugar, responde exactamente: aceptar. Para rechazar: rechazar.")
+            await self.bot.inbox(target_id, f"⚔️ @{username} te reta a Piedra, Papel o Tijera en GlobinSlayer. Para jugar, responde exactamente: aceptar. Para rechazar: rechazar.")
             return f"✅ Reto enviado a @{target_name}. Solo ustedes dos recibirán mensajes de esta partida."
 
         match_id = self.user_match.get(user_id)
         if not match_id:
             return None
-        # No interceptar los comandos normales de Ghost Wave mientras hay una partida.
+        # No interceptar los comandos normales de GlobinSlayer mientras hay una partida.
         if cmd.startswith("!") and cmd not in ("!aceptar", "!rechazar", "!cancelar", "!piedra", "!papel", "!tijera"):
             return None
         match = self.matches.get(match_id)
@@ -54,7 +54,7 @@ class RPSGame:
             return None
         if match["state"] == "pending" and user_id == match["p2"] and cmd in ("aceptar", "!aceptar"):
             match["state"] = "playing"
-            instructions = "🎮 RPS iniciado. Responde solo a Ghost Wave con: piedra, papel o tijera. Tienen 40 segundos por ronda. Gana quien consiga 2 rondas."
+            instructions = "🎮 RPS iniciado. Responde solo a GlobinSlayer con: piedra, papel o tijera. Tienen 40 segundos por ronda. Gana quien consiga 2 rondas."
             await self.bot.inbox(match["p1"], instructions)
             self._start_timeout(match_id)
             return instructions
@@ -101,7 +101,7 @@ class RPSGame:
             await self.bot.inbox(p1, "🎮 Nueva ronda: responde piedra, papel o tijera. Tienes 40 segundos.")
             await self.bot.inbox(p2, "🎮 Nueva ronda: responde piedra, papel o tijera. Tienes 40 segundos.")
             self._start_timeout(match_id)
-        return "✅ Tu jugada fue procesada. Revisa tu conversación privada con Ghost Wave para ver el resultado."
+        return "✅ Tu jugada fue procesada. Revisa tu conversación privada con GlobinSlayer para ver el resultado."
 
     def _start_timeout(self, match_id):
         self._cancel_timeout(match_id)
