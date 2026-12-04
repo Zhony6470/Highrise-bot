@@ -21,6 +21,7 @@ class Store:
     def __init__(self):
         self.d = {
             "enabled": False,
+            "global_interval": DEFAULT_INTERVAL,
             "rooms": {},
             "admins": [],
             "subs": [],
@@ -31,21 +32,37 @@ class Store:
             if DATA.exists():
                 self.d.update(json.loads(DATA.read_text(encoding="utf8")))
         except Exception as e:
-            print("[GHOST] load:", e)
+            print("[GLOBINSLAYER] load:", e)
         for key, value in {
             "rooms": {}, "admins": [], "subs": [], "conversations": {}, "names": {}
         }.items():
             self.d.setdefault(key, value)
+
+        # Migra la configuración anterior a un único intervalo global.
+        configured_interval = self.d.get(
+            "global_interval", self.d.get("interval", DEFAULT_INTERVAL)
+        )
+        try:
+            configured_interval = int(configured_interval)
+        except (TypeError, ValueError):
+            configured_interval = DEFAULT_INTERVAL
+        self.d["global_interval"] = (
+            configured_interval if configured_interval > 0 else DEFAULT_INTERVAL
+        )
+        self.d.pop("interval", None)
 
         # Compatibilidad con una configuración antigua de una sola sala.
         if "room" in self.d and self.d.get("room") and self.d["room"] in self.d["rooms"]:
             room = self.d["rooms"][self.d["room"]]
             room.setdefault("next", self.d.get("next"))
             room.setdefault("last", self.d.get("last"))
-            room.setdefault("interval", self.d.get("interval", DEFAULT_INTERVAL))
             room.setdefault("waiting", self.d.get("waiting", False))
             room.setdefault("alerted", self.d.get("alerted", False))
             room.setdefault("enabled", self.d.get("enabled", False))
+
+        # Los intervalos guardados por sala dejan de ser la fuente de configuración.
+        for room in self.d["rooms"].values():
+            room.pop("interval", None)
 
     def save(self):
         DATA.parent.mkdir(parents=True, exist_ok=True)
@@ -150,12 +167,12 @@ class Bot(BaseBot):
                 if result is None:
                     return True
         except Exception as e:
-            print("[GHOST] inbox:", e)
+            print("[GLOBINSLAYER] inbox:", e)
         try:
             result = await self.highrise.send_message_bulk([user_id], message)
             return result is None
         except Exception as e:
-            print("[GHOST] bulk:", e)
+            print("[GLOBINSLAYER] bulk:", e)
             return False
 
     async def broadcast(self, user_ids, message):
@@ -183,7 +200,7 @@ class Bot(BaseBot):
             if user:
                 return user.user_id, user.username or username
         except Exception as e:
-            print("[GHOST] find:", e)
+            print("[GLOBINSLAYER] find:", e)
         return None
 
     def extract_room_id(self, link):
@@ -196,15 +213,20 @@ class Bot(BaseBot):
     def room_names(self):
         return list(self.store.d["rooms"].keys())
 
+    def global_interval(self):
+        return int(self.store.d.get("global_interval", DEFAULT_INTERVAL))
+
     def room_list(self):
         rooms = self.store.d["rooms"]
         if not rooms:
             return "🏠 No hay salas configuradas."
 
-        lines = ["🏠 SALAS Y HORARIOS"]
+        lines = [
+            "🏠 SALAS Y HORARIOS",
+            f"⏱️ Intervalo global: {self.global_interval()} minutos",
+        ]
         for name, room in rooms.items():
             next_wave = self.iso(room.get("next"))
-            interval = int(room.get("interval", DEFAULT_INTERVAL))
             if room.get("enabled") and next_wave:
                 alert = next_wave - timedelta(minutes=5)
                 state = "🟢 ACTIVA"
@@ -218,7 +240,7 @@ class Bot(BaseBot):
             lines.append(
                 f"\n{'⭐ ' if name == self.store.d.get('active_room') else '• '}{name} — {state}"
             )
-            lines.append(f"   ⏱️ Cada {interval} min | {schedule}")
+            lines.append(f"   {schedule}")
             lines.append(f"   🔗 {room.get('link', '')}")
         return "\n".join(lines)
 
@@ -227,7 +249,7 @@ class Bot(BaseBot):
         admins = self.store.d["admins"]
         subs = self.store.d["subs"]
         lines = [
-            "🔐 PERMISOS GHOST WAVE",
+            "🔐 PERMISOS GLOBINSLAYER",
             f"👑 Propietario: @{names.get(self.owner_id, self.owner_id)}",
             "",
             "🛠️ Administradores:",
@@ -246,7 +268,7 @@ class Bot(BaseBot):
         enabled = [n for n, r in self.store.d["rooms"].items() if r.get("enabled")]
         waiting = [n for n, r in self.store.d["rooms"].items() if r.get("waiting")]
         return (
-            "👻 GHOST WAVE\n"
+            "❄️ GLOBINSLAYER\n"
             f"🟢 Salas activas: {len(enabled)}\n"
             f"🟡 Esperando confirmación: {len(waiting)}\n"
             f"🏠 Salas configuradas: {len(self.store.d['rooms'])}\n"
@@ -257,8 +279,8 @@ class Bot(BaseBot):
 
     def help(self):
         return (
-            "👻 GHOST WAVE — AYUDA\n\n"
-            "👻 !s <sala> — Avisar que apareció Susan y enviar invitación\n"
+            "❄️ GLOBINSLAYER — AYUDA\n\n"
+            "⛄ !s <sala> — Invitar a construir el muñeco de nieve y defenderlo de los duendes\n"
             "📣 !m <mensaje> — Enviar a suscriptores mostrando quién lo envió\n"
             "📨 !m @usuario <mensaje> — Enviar mensaje identificado a una persona\n"
             "🕵️ !mp <mensaje> — Enviar mensaje anónimo a suscriptores\n"
@@ -274,7 +296,7 @@ class Bot(BaseBot):
             "🕐 !ghost hora <sala> HH:MM\n"
             "⏸️ !ghost parar <sala>\n"
             "▶️ !ghost reanudar\n"
-            "⏱️ !ghost intervalo <sala> 75\n"
+            "⏱️ !ghost intervalo 45 — Cambiar el intervalo global (ejemplo)\n"
             "➕ !ghost sala agregar <nombre> <link>\n"
             "✏️ !ghost sala editar <nombre> <link>\n"
             "🗑️ !ghost sala borrar <nombre>\n"
@@ -325,7 +347,7 @@ class Bot(BaseBot):
                     return f"Uso: {cmd} @usuario <mensaje>"
                 found = await self.find_user(parts[1])
                 if not found:
-                    return "🔎 No encuentro a ese usuario. Pídele que escriba primero 'hola' a Ghost Wave."
+                    return "🔎 No encuentro a ese usuario. Pídele que escriba primero 'hola' a GlobinSlayer."
                 target_id, target_name = found
                 if target_id == user_id and not anonymous:
                     sender_name = self.store.d["names"].get(user_id, "Administrador")
@@ -333,7 +355,7 @@ class Bot(BaseBot):
                 else:
                     message_text = parts[2].strip()
                 if not self.store.d["conversations"].get(target_id):
-                    return "📩 Esa persona debe escribir primero 'hola' a Ghost Wave para habilitar su conversación privada."
+                    return "📩 Esa persona debe escribir primero 'hola' a Ghost Wave para habilitar su conversación privada con GlobinSlayer."
                 if anonymous:
                     outgoing = f"📨 MENSAJE ANÓNIMO\n\n{message_text}"
                 else:
@@ -358,13 +380,13 @@ class Bot(BaseBot):
             await self.broadcast(recipients, outgoing)
             return f"✅ Mensaje {'anónimo ' if anonymous else ''}enviado a {len(recipients)} suscriptores."
 
-        # Aviso urgente de Susan: !s <nombre_sala>
-        # Solo admins pueden dispararlo; el aviso y la invitación van a suscriptores.
+        # Invitación al evento invernal: !s <nombre_sala>
+        # Solo admins pueden enviarla; el aviso y la invitación van a suscriptores.
         if message.strip().lower().startswith("!s"):
             parts = message.strip().split()
             if parts and parts[0].lower() == "!s":
                 if not self.admin(user_id):
-                    return "🔒 Solo los administradores pueden avisar sobre Susan."
+                    return "🔒 Solo los administradores pueden enviar invitaciones al evento."
                 if len(parts) != 2:
                     return "Uso: !s <sala>"
                 name = parts[1]
@@ -375,16 +397,16 @@ class Bot(BaseBot):
                 if not recipients:
                     return "📭 No hay suscriptores configurados."
                 message_text = (
-                    f"👻 ¡Ha aparecido Susan, el gran fantasma, en la {name}!\n\n"
+                    f"⛄ ¡Nos espera una misión en la sala {name}!\n\n"
+                    "❄️ Vamos a construir un muñeco de nieve y defenderlo de los duendes.\n\n"
                     f"🔗 Entra aquí: {room.get('link', '')}\n\n"
-                    "⏳ Cuando llegues, espera a los demás para explotarla juntos. "
-                    "¡Rápido antes de que desaparezca!"
+                    "🛡️ ¡Reúne al equipo y prepárate para protegerlo!"
                 )
                 await self.broadcast(recipients, message_text)
                 for recipient_id in recipients:
                     await self.send_invite(recipient_id, room)
                     await asyncio.sleep(0.15)
-                return f"✅ Aviso de Susan enviado a {len(recipients)} suscriptores para {name}."
+                return f"✅ Invitación de GlobinSlayer enviada a {len(recipients)} suscriptores para {name}."
 
         if not message.lower().startswith("!ghost"):
             # Si hay exactamente una sala esperando confirmación, se puede
@@ -424,22 +446,22 @@ class Bot(BaseBot):
             if not self.admin(user_id):
                 return "🔒 Sin permiso."
             if len(args) < 3:
-                return "Uso: !ghost iniciar <sala> HH:MM [min]"
+                return "Uso: !ghost iniciar <sala> HH:MM"
             name = args[1]
             time_text = args[2]
             interval_index = 3
             if len(args) > 3 and args[3].upper() in ("AM", "PM"):
                 time_text += " " + args[3]
                 interval_index = 4
+            if len(args) > interval_index:
+                return "El intervalo es global. Usa !ghost intervalo <minutos>."
             room = self.store.d["rooms"].get(name)
             if not room:
                 return "🔎 Sala no encontrada."
             last_wave = self.last_wave_clock(time_text)
             if not last_wave:
                 return "🕐 Hora inválida. Usa formato de 12 horas, por ejemplo 10:20."
-            interval = int(args[interval_index]) if len(args) > interval_index and args[interval_index].isdigit() else int(room.get("interval", DEFAULT_INTERVAL))
-            if interval <= 0:
-                return "⏱️ Intervalo inválido."
+            interval = self.global_interval()
 
             next_wave = last_wave + timedelta(minutes=interval)
             now = self.now()
@@ -449,7 +471,7 @@ class Bot(BaseBot):
                 next_wave += timedelta(minutes=interval)
 
             room.update(
-                enabled=True, interval=interval, next=next_wave.isoformat(),
+                enabled=True, next=next_wave.isoformat(),
                 last=last_wave.isoformat(), waiting=False, alerted=False
             )
             self.store.save()
@@ -479,7 +501,7 @@ class Bot(BaseBot):
             for room in self.store.d["rooms"].values():
                 room.update(enabled=False, waiting=False, alerted=False, next=None)
             self.store.save()
-            return "▶️ Sistema listo. Debes configurar nuevamente cada sala con !ghost iniciar."
+            return "▶️ Sistema listo. Configura cada sala con !ghost iniciar <sala> HH:MM. Todas usarán el intervalo global."
 
         if command == "hora":
             if not self.admin(user_id):
@@ -505,14 +527,41 @@ class Bot(BaseBot):
         if command == "intervalo":
             if not self.admin(user_id):
                 return "🔒 Sin permiso."
-            if len(args) != 3 or not args[2].isdigit() or int(args[2]) <= 0:
-                return "Uso: !ghost intervalo <sala> 75"
-            room = self.store.d["rooms"].get(args[1])
-            if not room:
-                return "🔎 Sala no encontrada."
-            room["interval"] = int(args[2])
+            if len(args) == 1:
+                return f"⏱️ El intervalo global actual es de {self.global_interval()} minutos."
+            if len(args) != 2 or not args[1].isdigit() or int(args[1]) <= 0:
+                return "Uso: !ghost intervalo <minutos>"
+            
+            previous_interval = self.global_interval()
+            new_interval = int(args[1])
+            now = self.now()
+            updated_rooms = 0
+
+            for room in self.store.d["rooms"].values():
+                if not room.get("enabled") or room.get("waiting"):
+                    continue
+
+                last_event = self.iso(room.get("last"))
+                current_next = self.iso(room.get("next"))
+                if last_event is None and current_next is not None:
+                    last_event = current_next - timedelta(minutes=previous_interval)
+                if last_event is None:
+                    continue
+
+                next_event = last_event + timedelta(minutes=new_interval)
+                while next_event <= now:
+                    next_event += timedelta(minutes=new_interval)
+
+                room["next"] = next_event.isoformat()
+                room["alerted"] = False
+                updated_rooms += 1
+
+            self.store.d["global_interval"] = new_interval
             self.store.save()
-            return f"⏱️ {args[1]} ahora usa {args[2]} minutos."
+            return (
+                f"⏱️ Intervalo global actualizado: {new_interval} minutos.\n"
+                f"✅ Se aplicó a todas las salas; {updated_rooms} horarios activos fueron recalculados."
+            )
 
         if command in ("admin", "radmin", "suscribir", "quitar-suscripcion"):
             if not self.owner(user_id):
@@ -610,7 +659,7 @@ class Bot(BaseBot):
                 "La primera confirmación es la que se utiliza para calcular la próxima oleada."
             )
 
-        interval = int(room.get("interval", DEFAULT_INTERVAL))
+        interval = self.global_interval()
         next_wave = actual + timedelta(minutes=interval)
         confirmer_name = self.store.d["names"].get(confirmer_id, confirmer_id)
         room.update(
@@ -629,7 +678,7 @@ class Bot(BaseBot):
         if others:
             await self.broadcast(
                 others,
-                f"👻 Oleada confirmada\n"
+                f"❄️ Evento confirmado\n"
                 f"🏠 Sala: {room_name}\n"
                 f"👤 @{confirmer_name} ya configuró la hora de activación: {actual:%I:%M}.\n"
                 f"🔮 Próxima oleada: {next_wave:%I:%M}\n"
@@ -639,7 +688,7 @@ class Bot(BaseBot):
 
         return (
             f"✅ {room_name}: activación real {actual:%I:%M}.\n"
-            f"👻 Próxima: {next_wave:%I:%M}\n"
+            f"⛄ Próximo evento: {next_wave:%I:%M}\n"
             f"🔔 Aviso: {(next_wave - timedelta(minutes=5)):%I:%M}\n"
             f"⏱️ Intervalo: {interval} minutos."
         )
@@ -652,14 +701,14 @@ class Bot(BaseBot):
         try:
             result = await self.highrise.send_message(
                 conversation_id,
-                f"👻 Invitación: {room['name']}",
+                f"❄️ Invitación de GlobinSlayer: {room['name']}",
                 "invite",
                 room_id,
             )
             if result is not None:
-                print("[GHOST] invite rejected:", result)
+                print("[GLOBINSLAYER] invite rejected:", result)
         except Exception as e:
-            print("[GHOST] invite:", e)
+            print("[GLOBINSLAYER] invite:", e)
 
     async def scheduler(self):
         while True:
@@ -687,11 +736,11 @@ class Bot(BaseBot):
                                     self.store.save()
                                     recipients = list(dict.fromkeys(self.store.d["subs"] + [self.owner_id]))
                                     message = (
-                                        "👻 OLEADA EN 5 MINUTOS\n"
+                                        "⛄ ¡EL EVENTO COMIENZA EN 5 MINUTOS!\n"
                                         f"🏠 Sala: {name}\n"
                                         f"⏰ Hora prevista: {current_next:%I:%M}\n"
                                         f"🔗 {room.get('link', '')}\n\n"
-                                        "¡Prepárate para entrar!"
+                                        "¡Prepárate para construir el muñeco de nieve y defenderlo de los duendes!"
                                     )
                                 else:
                                     recipients = []
@@ -716,9 +765,9 @@ class Bot(BaseBot):
                                 self.store.save()
                                 admins = list(dict.fromkeys([self.owner_id] + self.store.d["admins"]))
                                 confirmation_message = (
-                                    "👻 ¡CONFIRMA LA OLEADA!\n"
+                                    "⛄ ¡CONFIRMA EL EVENTO!\n"
                                     f"🏠 Sala: {name}\n"
-                                    f"⏰ Estaba prevista para {current_next:%I:%M}.\n\n"
+                                    f"⏰ Estaba previsto para {current_next:%I:%M}.\n\n"
                                     f"Responde: !ghost hora {name} HH:MM\n"
                                     "Si solo hay una sala esperando, también puedes responder HH:MM."
                                 )
@@ -732,7 +781,7 @@ class Bot(BaseBot):
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                print("[GHOST] scheduler:", e)
+                print("[GLOBINSLAYER] scheduler:", e)
                 await asyncio.sleep(5)
 
     async def on_start(self, session_metadata: SessionMetadata):
@@ -747,7 +796,7 @@ class Bot(BaseBot):
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self.scheduler())
         print(
-            f"[GHOST] conectado bot={self.bot_id} "
+            f"[GLOBINSLAYER] conectado bot={self.bot_id} "
             f"owner={self.owner_id} tz={self.tz.key}"
         )
 
@@ -763,7 +812,7 @@ class Bot(BaseBot):
                 if username:
                     self.store.d["names"][user_id] = username
             except Exception as e:
-                print("[GHOST] profile lookup:", e)
+                print("[GLOBINSLAYER] profile lookup:", e)
 
             self.store.save()
 
@@ -775,7 +824,7 @@ class Bot(BaseBot):
             if response:
                 await self.highrise.send_message(conversation_id, response)
         except Exception as e:
-            print("[GHOST] message:", e)
+            print("[GLOBINSLAYER] message:", e)
 
     async def on_chat(self, user, message):
         return
