@@ -140,7 +140,7 @@ class Bot(BaseBot):
             now.replace(hour=hour % 12, minute=minute, second=0, microsecond=0),
             now.replace(hour=(hour % 12) + 12, minute=minute, second=0, microsecond=0),
         ]
-        # La última oleada debe ser una ocurrencia pasada; elige la más reciente.
+        # La última activación debe ser una ocurrencia pasada; elige la más reciente.
         past_candidates = [candidate for candidate in candidates if candidate <= now]
         if not past_candidates:
             past_candidates = [candidate - timedelta(days=1) for candidate in candidates]
