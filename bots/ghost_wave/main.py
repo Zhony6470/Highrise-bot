@@ -283,6 +283,8 @@ class Bot(BaseBot):
         return (
             "❄️ GLOBINSLAYER — AYUDA\n\n"
             "⛄ !s <sala> — Invitar a construir el muñeco de nieve y defenderlo de los duendes\n"
+            "📨 !sub — Suscribirse a los avisos e invitaciones\n"
+            "🔕 !unsub — Dejar de recibir avisos e invitaciones\n"
             "📣 !m <mensaje> — Enviar a suscriptores mostrando quién lo envió\n"
             "📨 !m @usuario <mensaje> — Enviar mensaje identificado a una persona\n"
             "🕵️ !mp <mensaje> — Enviar mensaje anónimo a suscriptores\n"
@@ -292,23 +294,23 @@ class Bot(BaseBot):
             "🎲 !reto — Recibir un reto personal\n"
             "🧩 !adivina — Adivinanza individual | !adivina otra | !puntos\n"
             "🎭 !quien — Pregunta divertida individual\n\n"
-            "📊 !ghost estado\n"
-            "🏠 !ghost salas\n"
-            "▶️ !ghost iniciar <sala> HH:MM (último evento)\n"
-            "🕐 !ghost hora <sala> HH:MM\n"
-            "⏸️ !ghost parar <sala>\n"
-            "▶️ !ghost reanudar\n"
-            "⏱️ !ghost intervalo 45 — Cambiar el intervalo global (ejemplo)\n"
-            "➕ !ghost sala agregar <nombre> <link>\n"
-            "✏️ !ghost sala editar <nombre> <link>\n"
-            "🗑️ !ghost sala borrar <nombre>\n"
-            "⭐ !ghost sala principal <nombre>\n"
-            "📨 !ghost usuarios\n"
-            "🔐 !ghost permisos\n"
-            "🔑 !ghost admin @usuario\n"
-            "🔓 !ghost radmin @usuario\n"
-            "📩 !ghost suscribir @usuario\n"
-            "🔕 !ghost quitar-suscripcion @usuario"
+            "📊 !globin estado\n"
+            "🏠 !globin salas\n"
+            "▶️ !globin iniciar <sala> HH:MM (último evento)\n"
+            "🕐 !globin hora <sala> HH:MM\n"
+            "⏸️ !globin parar <sala>\n"
+            "▶️ !globin reanudar\n"
+            "⏱️ !globin intervalo 45 — Cambiar el intervalo global (ejemplo)\n"
+            "➕ !globin sala agregar <nombre> <link>\n"
+            "✏️ !globin sala editar <nombre> <link>\n"
+            "🗑️ !globin sala borrar <nombre>\n"
+            "⭐ !globin sala principal <nombre>\n"
+            "📨 !globin usuarios\n"
+            "🔐 !globin permisos\n"
+            "🔑 !globin admin @usuario\n"
+            "🔓 !globin radmin @usuario\n"
+            "📩 !globin suscribir @usuario\n"
+            "🔕 !globin quitar-suscripcion @usuario"
         )
 
     async def command(self, user_id, message):
@@ -329,6 +331,23 @@ class Bot(BaseBot):
         game_response = await self.quien_game.handle(message)
         if game_response:
             return game_response
+        # Suscripción voluntaria: cualquier usuario puede gestionar la suya.
+        normalized_message = message.strip().lower()
+        if normalized_message == "!sub":
+            if user_id in self.store.d["subs"]:
+                return "📨 Ya estás suscrito a GlobinSlayer y recibirás los anuncios."
+            self.store.d["subs"].append(user_id)
+            self.store.save()
+            username = self.store.d["names"].get(user_id, "¡bienvenido!")
+            return f"✅ @{username}, ya estás suscrito a GlobinSlayer. Recibirás los avisos e invitaciones.\nPara salir, escribe !unsub."
+
+        if normalized_message == "!unsub":
+            if user_id not in self.store.d["subs"]:
+                return "ℹ️ No estás suscrito a GlobinSlayer."
+            self.store.d["subs"] = [subscriber_id for subscriber_id in self.store.d["subs"] if subscriber_id != user_id]
+            self.store.save()
+            return "🔕 Te has desuscrito de GlobinSlayer. Ya no recibirás anuncios ni invitaciones.\nPuedes volver cuando quieras con !sub."
+
         # Mensajes manuales para suscriptores o una persona concreta.
         # Solo administradores pueden emitir mensajes para evitar spam.
         if message.strip().lower().startswith(("!m ", "!mp ")):
@@ -394,13 +413,14 @@ class Bot(BaseBot):
                 name = parts[1]
                 room = self.store.d["rooms"].get(name)
                 if not room:
-                    return f"🔎 No encuentro la sala '{name}'. Usa !ghost salas para ver las salas configuradas."
+                    return f"🔎 No encuentro la sala '{name}'. Usa !globin salas para ver las salas configuradas."
                 recipients = list(dict.fromkeys(self.store.d["subs"]))
                 if not recipients:
                     return "📭 No hay suscriptores configurados."
                 message_text = (
                     f"⛄ ¡Nos espera una misión en la sala {name}!\n\n"
                     "❄️ Vamos a construir un muñeco de nieve y defenderlo de los duendes.\n\n"
+                "🔴 ¡ATENCIÓN! DEBES DARLE UN SOLO TOQUE AL MUÑECO DE NIEVE PARA HACERLO PEQUEÑO.\n\n"
                     f"🔗 Entra aquí: {room.get('link', '')}\n\n"
                     "🛡️ ¡Reúne al equipo y prepárate para protegerlo!"
                 )
@@ -410,7 +430,7 @@ class Bot(BaseBot):
                     await asyncio.sleep(0.15)
                 return f"✅ Invitación de GlobinSlayer enviada a {len(recipients)} suscriptores para {name}."
 
-        if not message.lower().startswith("!ghost"):
+        if not message.lower().startswith("!globin"):
             # Si hay exactamente una sala esperando confirmación, se puede
             # responder solamente con HH:MM. Con varias, se exige indicar sala.
             waiting = [
@@ -448,7 +468,7 @@ class Bot(BaseBot):
             if not self.admin(user_id):
                 return "🔒 Sin permiso."
             if len(args) < 3:
-                return "Uso: !ghost iniciar <sala> HH:MM"
+                return "Uso: !globin iniciar <sala> HH:MM"
             name = args[1]
             time_text = args[2]
             interval_index = 3
@@ -456,7 +476,7 @@ class Bot(BaseBot):
                 time_text += " " + args[3]
                 interval_index = 4
             if len(args) > interval_index:
-                return "El intervalo es global. Usa !ghost intervalo <minutos>."
+                return "El intervalo es global. Usa !globin intervalo <minutos>."
             room = self.store.d["rooms"].get(name)
             if not room:
                 return "🔎 Sala no encontrada."
@@ -489,7 +509,7 @@ class Bot(BaseBot):
             if not self.admin(user_id):
                 return "🔒 Sin permiso."
             if len(args) != 2:
-                return "Uso: !ghost parar <sala>"
+                return "Uso: !globin parar <sala>"
             room = self.store.d["rooms"].get(args[1])
             if not room:
                 return "🔎 Sala no encontrada."
@@ -503,13 +523,13 @@ class Bot(BaseBot):
             for room in self.store.d["rooms"].values():
                 room.update(enabled=False, waiting=False, alerted=False, next=None)
             self.store.save()
-            return "▶️ Sistema listo. Configura cada sala con !ghost iniciar <sala> HH:MM. Todas usarán el intervalo global."
+            return "▶️ Sistema listo. Configura cada sala con !globin iniciar <sala> HH:MM. Todas usarán el intervalo global."
 
         if command == "hora":
             if not self.admin(user_id):
                 return "🔒 Sin permiso."
             if len(args) not in (3, 4):
-                return "Uso: !ghost hora <sala> HH:MM"
+                return "Uso: !globin hora <sala> HH:MM"
             name, time_text = args[1], args[2]
             if len(args) == 4 and args[3].upper() in ("AM", "PM"):
                 time_text += " " + args[3]
@@ -532,7 +552,7 @@ class Bot(BaseBot):
             if len(args) == 1:
                 return f"⏱️ El intervalo global actual es de {self.global_interval()} minutos."
             if len(args) != 2 or not args[1].isdigit() or int(args[1]) <= 0:
-                return "Uso: !ghost intervalo <minutos>"
+                return "Uso: !globin intervalo <minutos>"
             
             previous_interval = self.global_interval()
             new_interval = int(args[1])
@@ -569,7 +589,7 @@ class Bot(BaseBot):
             if not self.owner(user_id):
                 return "🔒 Solo el propietario puede administrar accesos."
             if len(args) != 2:
-                return "Uso: !ghost admin|radmin|suscribir|quitar-suscripcion @usuario"
+                return "Uso: !globin admin|radmin|suscribir|quitar-suscripcion @usuario"
             found = await self.find_user(args[1])
             if not found:
                 return "🔎 Usuario no encontrado."
@@ -630,7 +650,7 @@ class Bot(BaseBot):
                 if room.get("enabled") or room.get("waiting"):
                     return (
                         "⚠️ Esa sala tiene un horario activo o esperando confirmación. "
-                        "Primero usa !ghost parar " + name
+                        "Primero usa !globin parar " + name
                     )
                 del self.store.d["rooms"][name]
                 self.store.save()
@@ -646,7 +666,7 @@ class Bot(BaseBot):
 
             return "🏠 Uso: agregar, editar, borrar o principal."
 
-        return "❓ Usa !ghost ayuda."
+        return "❓ Usa !globin ayuda."
 
     async def register_actual(self, room_name, actual, confirmer_id):
         room = self.store.d["rooms"][room_name]
@@ -741,6 +761,7 @@ class Bot(BaseBot):
                                         f"🏠 Sala: {name}\n"
                                         f"⏰ Hora prevista: {current_next:%I:%M}\n"
                                         f"🔗 {room.get('link', '')}\n\n"
+                                        "🔴 ¡ATENCIÓN! DEBES DARLE UN SOLO TOQUE AL MUÑECO DE NIEVE PARA HACERLO PEQUEÑO.\n\n"
                                         "¡Prepárate para construir el muñeco de nieve y defenderlo de los duendes!"
                                     )
                                 else:
@@ -769,7 +790,7 @@ class Bot(BaseBot):
                                     "⛄ ¡CONFIRMA EL EVENTO!\n"
                                     f"🏠 Sala: {name}\n"
                                     f"⏰ Estaba previsto para {current_next:%I:%M}.\n\n"
-                                    f"Responde: !ghost hora {name} HH:MM\n"
+                                    f"Responde: !globin hora {name} HH:MM\n"
                                     "Si solo hay una sala esperando, también puedes responder HH:MM."
                                 )
                             else:
