@@ -45,7 +45,7 @@ Solo el propietario administra los permisos. Los administradores pueden gestiona
 
 ## Compatibilidad de datos
 
-La actualización conserva las salas, enlaces, horarios, estados, propietario, administradores, suscriptores, conversaciones y nombres guardados. Los antiguos intervalos por sala se migran a la nueva configuración global y dejan de utilizarse como ajustes independientes.
+La actualización conserva las salas, enlaces, horarios, estados, propietario, administradores, suscriptores, conversaciones y nombres guardados. Los intervalos individuales antiguos dejan de aplicarse: se usa el intervalo global guardado, si existe, o el valor inicial de 75 minutos.
 
 > El nombre visible del perfil del bot en Highrise se cambia desde la configuración de la cuenta del bot; el código actualiza los mensajes y textos que muestra, pero no puede renombrar el perfil de Highrise por sí solo.
 ## Pruebas
