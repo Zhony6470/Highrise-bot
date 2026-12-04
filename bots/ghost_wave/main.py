@@ -614,7 +614,6 @@ class Bot(BaseBot):
                     "link": link,
                     "room_id": room_id,
                     "enabled": old.get("enabled", False),
-                    "interval": int(old.get("interval", DEFAULT_INTERVAL)),
                     "next": old.get("next"),
                     "last": old.get("last"),
                     "waiting": old.get("waiting", False),
