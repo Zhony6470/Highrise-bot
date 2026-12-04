@@ -310,7 +310,7 @@ class Bot(BaseBot):
             "🔑 !globin admin @usuario\n"
             "🔓 !globin radmin @usuario\n"
             "📩 !globin suscribir @usuario\n"
-            "🔕 !globin quitar-suscripcion @usuario"
+            "🔕 !globin unsub @usuario — El propietario elimina la suscripción de una persona"
         )
 
     async def command(self, user_id, message):
@@ -585,11 +585,11 @@ class Bot(BaseBot):
                 f"✅ Se aplicó a todas las salas; {updated_rooms} horarios activos fueron recalculados."
             )
 
-        if command in ("admin", "radmin", "suscribir", "quitar-suscripcion"):
+        if command in ("admin", "radmin", "suscribir", "unsub", "quitar-suscripcion"):
             if not self.owner(user_id):
                 return "🔒 Solo el propietario puede administrar accesos."
             if len(args) != 2:
-                return "Uso: !globin admin|radmin|suscribir|quitar-suscripcion @usuario"
+                return "Uso: !globin admin|radmin|suscribir|unsub @usuario"
             found = await self.find_user(args[1])
             if not found:
                 return "🔎 Usuario no encontrado."
