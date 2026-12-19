@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 import uuid
 from pathlib import Path
@@ -8,7 +9,7 @@ from typing import Any
 from services.storage import load_json, save_json
 
 
-DATA_FILE = "/app/music_tickets.json"
+DATA_FILE = os.getenv("MUSIC_TICKETS_FILE", "/app/music_tickets.json")
 GOLD_PER_BLOCK = 10
 _lock = threading.RLock()
 
