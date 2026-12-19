@@ -20,6 +20,14 @@ class RoleManager:
         self.roles = {}
         self._legacy_vip_users = set()
         self.permissions = {}
+        self.reload()
+
+    def reload(self) -> None:
+        """Recarga roles y permisos compartidos desde el archivo persistente."""
+        self.usernames = {}
+        self.roles = {}
+        self._legacy_vip_users = set()
+        self.permissions = {}
         self._load_roles()
 
     @staticmethod
