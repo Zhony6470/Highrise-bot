@@ -119,6 +119,7 @@ services:
       - autodj
     volumes:
       - ./bots/dj/data:/app/bots/dj/data
+      - ./roles.json:/app/roles.json:ro
     command:
       - sh
       - -c
