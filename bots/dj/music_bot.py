@@ -21,10 +21,12 @@ from services.music_tickets import MusicTicketManager
 from bots.bot1.services.tips import TipManager
 from services.storage import load_json
 from services.emotes import EmotesManager
+from services.roles import RoleManager
 
 ROOM_ID=os.getenv("MUSIC_ROOM_ID",os.getenv("ROOM_ID",""));API_KEY=os.getenv("MUSIC_API_KEY","")
 AUTODJ=os.getenv("AUTODJ_URL","http://autodj:8090").rstrip("/");TOKEN=os.getenv("AUTODJ_TOKEN","")
 DATA=Path(os.getenv("MUSIC_DATA_FILE","/app/music_bot_data.json"))
+ROLES_FILE = Path(os.getenv("ROLES_FILE", str(Path(ROOT_DIR) / "roles.json")))
 
 class Bot(BotRuntimeMixin, BaseBot):
     def __init__(self):
@@ -32,6 +34,7 @@ class Bot(BotRuntimeMixin, BaseBot):
         self.bot_username = os.getenv("DJ_BOT_USERNAME", "Dj.Z")
         self.avatar_manager = AvatarManager(self)
         self.position_manager_common = PositionManagerCommon(self, str(DATA))
+        self.role_manager = RoleManager(str(ROLES_FILE))
         self.dance_manager = DanceManager(self)
         self.bot_state_manager = BotStateManager(self)
         self.ticket_manager = MusicTicketManager()
@@ -343,6 +346,7 @@ class Bot(BotRuntimeMixin, BaseBot):
         # Solo estos comandos compartidos pertenecen también al bot de música.
         # El resto son exclusivos de Zeta y no deben generar respuestas duplicadas.
         shared_commands = {
+            "!set",
             "!equip", "/equip",
             "!remove", "/remove",
             "!getoutfit", "/getoutfit",
