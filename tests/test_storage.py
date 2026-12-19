@@ -1,3 +1,5 @@
+import errno
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -115,6 +117,44 @@ class StorageNamespaceTests(unittest.TestCase):
         self.assertEqual(loaded, legacy)
         self.assertEqual(self.remote["bots/bot1/data/posiciones.json"], legacy)
         self.assertEqual(self.remote["posiciones.json"], legacy)
+
+
+    def test_local_backend_reads_without_contacting_supabase(self):
+        target = self.root / "bots" / "fun" / "data" / "data.json"
+        target.parent.mkdir(parents=True)
+        expected = {"bot_position": {"x": 4, "y": 0.5, "z": 8, "facing": "FrontLeft"}}
+        target.write_text(json.dumps(expected), encoding="utf-8")
+
+        with (
+            patch.object(storage, "STORAGE_BACKEND", "local"),
+            patch.object(storage, "_get_supabase_file", side_effect=AssertionError("remote access attempted")),
+        ):
+            self.assertEqual(storage.load_json(target), expected)
+
+    def test_local_backend_saves_without_contacting_supabase(self):
+        target = self.root / "bots" / "fun" / "data" / "data.json"
+        expected = {"users": {"user-1": {"tickets": 3}}}
+
+        with (
+            patch.object(storage, "STORAGE_BACKEND", "local"),
+            patch.object(storage, "_supabase_request", side_effect=AssertionError("remote access attempted")),
+        ):
+            storage.save_json(target, expected)
+
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), expected)
+
+    def test_busy_file_bind_mount_falls_back_to_writing_mounted_file(self):
+        target = self.root / "bind-mounted.json"
+        expected = {"bot_position": {"x": 9.5, "y": 0.5, "z": 8, "facing": "FrontLeft"}}
+
+        def fail_replace(_source, _destination):
+            raise OSError(errno.EBUSY, "Device or resource busy")
+
+        with patch.object(Path, "replace", fail_replace):
+            storage._write_local(target, expected)
+
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), expected)
+        self.assertFalse(target.with_suffix(".json.tmp").exists())
 
 
 if __name__ == "__main__":

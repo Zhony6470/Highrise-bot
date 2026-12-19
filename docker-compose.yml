@@ -80,6 +80,8 @@ services:
       - highrise
     env_file:
       - .env
+    environment:
+      STORAGE_BACKEND: local
     volumes:
       - ./common/emotes.json:/app/common/emotes.json
       - ./roles.json:/app/roles.json
@@ -110,11 +112,13 @@ services:
       MUSIC_API_KEY: ${MUSIC_API_KEY}
       AUTODJ_URL: http://autodj:8090
       AUTODJ_TOKEN: ${AUTODJ_TOKEN}
-      MUSIC_DATA_FILE: /app/music_bot_data.json
+      STORAGE_BACKEND: local
+      MUSIC_DATA_FILE: /app/bots/dj/data/music_bot_data.json
+      MUSIC_TICKETS_FILE: /app/bots/dj/data/music_tickets.json
     depends_on:
       - autodj
     volumes:
-      - ./bots/dj/data/music_bot_data.json:/app/music_bot_data.json
+      - ./bots/dj/data:/app/bots/dj/data
     command:
       - sh
       - -c
@@ -170,11 +174,11 @@ services:
     environment:
       BOT3_USERNAME: ${BOT3_USERNAME:-BotJuegos}
       BOT3_API_KEY: ${BOT3_API_KEY}
+      STORAGE_BACKEND: local
     depends_on:
       - main-bot
     volumes:
-      - ./bots/fun/data/data.json:/app/bots/fun/data/data.json
-      - ./bots/fun/data/dados21_wallet.json:/app/bots/fun/data/dados21_wallet.json
+      - ./bots/fun/data:/app/bots/fun/data
     command:
       - sh
       - -c

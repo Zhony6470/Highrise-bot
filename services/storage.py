@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import json
 import os
 from copy import deepcopy
@@ -11,6 +12,7 @@ from urllib.request import Request, urlopen
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
+STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "supabase").strip().lower()
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _lock = RLock()
 _MISSING = object()
@@ -78,11 +80,30 @@ def _read_local(path: Path):
 def _write_local(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    with _lock, tmp.open("w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4, ensure_ascii=False)
-        file.flush()
-        os.fsync(file.fileno())
-    tmp.replace(path)
+
+    def write_json(target: Path) -> None:
+        with target.open("w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+            file.flush()
+            os.fsync(file.fileno())
+
+    with _lock:
+        try:
+            write_json(tmp)
+            try:
+                tmp.replace(path)
+            except OSError as error:
+                # Docker file bind mounts cannot always be replaced because
+                # the mount itself is busy. Directory mounts remain atomic;
+                # for legacy file mounts, write through the mounted file.
+                if error.errno not in {errno.EBUSY, errno.EXDEV, errno.EPERM}:
+                    raise
+                write_json(path)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def _merge_legacy_data(local_data, legacy_data):
@@ -112,7 +133,7 @@ def load_json(file_path, default=None):
     path = Path(file_path)
     storage_key = _storage_key(path)
 
-    if SUPABASE_URL and SUPABASE_KEY:
+    if STORAGE_BACKEND != "local" and SUPABASE_URL and SUPABASE_KEY:
         try:
             rows = _get_supabase_file(storage_key)
             if rows:
@@ -157,7 +178,7 @@ def save_json(file_path, data):
     storage_key = _storage_key(path)
 
     saved_remotely = False
-    if SUPABASE_URL and SUPABASE_KEY:
+    if STORAGE_BACKEND != "local" and SUPABASE_URL and SUPABASE_KEY:
         try:
             _supabase_request(
                 "POST",
